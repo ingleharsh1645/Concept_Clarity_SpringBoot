@@ -1,0 +1,158 @@
+what is the Lamda : 
+Java 8 mein aaye Lambda Expressions ek bina naam ke chhote functions (anonymous functions) hain 
+jo functional interfaces ko implement karke code ko chhota, readable, aur Stream API ke saath use karne layak banate hain.
+
+(1).Definition: Lambda ek anonymous function hai jiska koi naam, return type, ya access modifier (public/private) nahi hota.
+  • (parameters) -> { body }
+	• () — Input parameters (0, 1, ya multiple).
+	• -> — Arrow token (parameters ko body se jodta hai).
+	• {} — Logic/body (single line ho to {} aur return optional hain).
+
+  # Normal Method VS Lamda :
+  1.Normal Method:
+  int add(int a1,int a2){
+      return a1+a2;
+      }
+  2.Lamda :
+  (a1,a2)->{a1+a2}
+
+  (2).Functional Interface (Lambda ka base) ==>
+  Java mein lambda akele exist nahi kar sakta; usko store ya pass karne ke liye ek Functional Interface chahiye.
+• Rule: Jis interface mein sirf 1 abstract method ho (SAM — Single Abstract Method).
+• Allowed extras: Isme kitne bhi default methods, static methods, aur Object class ke overridden methods (equals, toString) ho sakte hain.
+• @FunctionalInterface Annotation: Optional hai, par lagane se compiler check karta hai ki galti se koi doosra abstract method add na ho jaye.
+# Example : 
+@FunctionalInterface
+interface Calculator {
+    int operate(int a, int b); // Only 1 abstract method
+
+    default void info() {
+        System.out.println("Calculator active");
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Calculator add = (a, b) -> a + b;
+        Calculator mul = (a, b) -> a * b;
+
+        System.out.println(add.operate(10, 5)); // 15
+        System.out.println(mul.operate(10, 5)); // 50
+    }
+}
+
+
+# Lamda Built in Interfaces : 
+Shape	Example	Built-in Interface	Method	Kab kaam aata hai
+(1).Runnable (run()): Kuch nahi lo, kuch mat do — () -> System.out.println("Hi") (thread / task)
+
+(2).Consumer (accept(t)): 1 lo, kuch mat do — s -> System.out.println(s) (print / forEach)
+
+(3).Predicate (test(t)): 1 lo, haan/na (boolean) do — n -> n > 18 (filter)
+
+(4).Function<T, R> (apply(t)): 1 lo, badal kar do — s -> s.length() (map)
+
+(5).Supplier (get()): Kuch nahi lo, 1 do — () -> Math.random() (value generate)
+
+(6).BiFunction / BinaryOperator (apply(a, b)): 2 lo, 1 banao — (a, b) -> a + b (reduce)
+
+
+# Interview Quations : 
+(1).Lambda ka type kya hota hai?
+
+Answer: Lambda ka koi standalone type nahi hota; jis Functional Interface mein woh store ya pass hota hai, wahi uska target type hota hai.
+java
+Runnable r = () -> System.out.println("Running");   // Type: Runnable
+Predicate<Integer> p = x -> x > 5;                  // Type: Predicate<Integer>
+
+(2).Kya Functional Interface mein default aur static methods ho sakte hain?
+
+Answer: Haan, kitne bhi ho sakte hain. Restriction sirf abstract methods par hai (strictly 1).
+java
+
+@FunctionalInterface
+interface Greet {
+    void sayHi();                                   // 1 abstract method (Allowed)
+    default void info() { System.out.println("Hi"); } // Allowed
+    static void helper() { }                        // Allowed
+}
+
+(3).Agar ek Functional Interface kisi doosre Functional Interface ko extend kare aur naya abstract method add kare to?
+Answer: Compile error aayega, kyunki ab total 2 abstract methods ho jayenge.
+java
+
+@FunctionalInterface
+interface A { void m1(); }
+
+// @FunctionalInterface  <-- Error: Multiple non-overriding abstract methods
+interface B extends A { void m2(); }
+
+(4). Lambda ke andar local variable modify kyun nahi kar sakte?
+
+Answer: Lambda local variable ki value capture karta hai (reference nahi), isliye thread-safety ke liye variable final ya effectively final hona zaroori hai.
+java
+int count = 10;
+Runnable r = () -> {
+    // count++;  <-- Compile Error! Local variable cannot be modified
+    System.out.println(count); // Read karna allowed hai
+};
+
+(5).Lambda ke andar this kisko point karta hai?
+
+Answer: Enclosing (outer) class ke object ko—anonymous inner class ki tarah khud ko nahi.
+java
+class Demo {
+    String name = "OuterClass";
+    void test() {
+        Runnable r = () -> System.out.println(this.name); // "OuterClass" print hoga
+        r.run();
+    }
+}
+
+(6).Behind the scenes JVM lambda ko kaise execute karta hai?
+
+Answer: Java 7 ke invokedynamic bytecode instruction aur LambdaMetafactory ke zariye runtime par bind karta hai—isse alag .class file nahi banti.
+java
+// Anonymous inner class: Demo$1.class file banti hai
+// Lambda: Koi extra .class file nahi banti, JVM runtime par link karta hai
+Runnable r = () -> System.out.println("Fast startup");
+
+(7).forEach ke andar lambda mein break ya continue use kar sakte hain?
+
+Answer: Nahi, kyunki forEach ek method call hai, loop nahi. return likhne se sirf current item skip hota hai (continue jaisa).
+java
+List<Integer> list = Arrays.asList(1, 2, 3, 4);
+list.forEach(n -> {
+    if (n == 2) return; // Sirf 2 skip hoga (1, 3, 4 print honge)
+    System.out.println(n);
+});
+
+(8).Comparator mein equals(Object) hone ke baad bhi woh Functional Interface kaise hai?
+
+Answer: Kyunki java.lang.Object ke public methods (equals, hashCode, toString) abstract method count mein nahi gine jaate.
+java
+@FunctionalInterface
+interface MyComparator<T> {
+    int compare(T o1, T o2);     // Sirf yeh count hoga (1 abstract method)
+    boolean equals(Object obj);  // Object class ka method hai, count nahi hota
+}
+
+(9). Real projects mein Lambda sabse zyada kahan use hota hai?
+
+Answer: Stream API (filter, map, reduce), Collections sorting, aur Multithreading mein.
+java
+
+List<String> names = Arrays.asList("Ravi", "Amit", "Neha");
+
+// 1. Sorting
+names.sort((a, b) -> a.compareTo(b));
+
+// 2. Stream filter + print
+names.stream()
+     .filter(n -> n.startsWith("A"))
+     .forEach(System.out::println); // Amit
+
+
+
+     
+  
